@@ -1,0 +1,6 @@
+{
+  "name": "Unity Dues",
+  "description": "Group administration app for managing members, weekly Sunday dues, monthly member support payouts, Sunday meetings, attendance, and announcements in GH₵.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

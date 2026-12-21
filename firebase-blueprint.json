@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "GroupSettings": {
+      "title": "GroupSettings",
+      "description": "Group configuration and standard dues/support amounts in pesewas.",
+      "type": "object",
+      "properties": {
+        "groupName": { "type": "string", "description": "Display name of the group (2..80 chars)." },
+        "defaultWeeklyDuePesewas": { "type": "integer", "description": "Default weekly Sunday dues per member in pesewas." },
+        "monthlySavingsDeductionPesewas": { "type": "integer", "description": "Monthly deduction from each member's savings in pesewas (default GH₵100 = 10000)." },
+        "monthlyPocketContributionPesewas": { "type": "integer", "description": "Additional monthly personal pocket contribution in pesewas (default GH₵50 = 5000)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["groupName", "defaultWeeklyDuePesewas", "monthlySavingsDeductionPesewas", "monthlyPocketContributionPesewas", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Registered member of the group with cumulative savings and support totals in pesewas.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Full name of member (2..100 chars)." },
+        "phone": { "type": "string", "description": "Contact phone number (0..30 chars)." },
+        "memberCode": { "type": "string", "description": "Short member code e.g. MEM-001 (1..20 chars)." },
+        "roleTitle": { "type": "string", "enum": ["MEMBER", "CHAIRPERSON", "SECRETARY", "TREASURER", "ORGANIZER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "savingsBalancePesewas": { "type": "integer", "description": "Net savings balance in pesewas (>= 0)." },
+        "totalDepositedPesewas": { "type": "integer", "description": "Cumulative weekly dues deposited in pesewas (>= 0)." },
+        "totalSupportContributedPesewas": { "type": "integer", "description": "Cumulative monthly support contributed in pesewas (>= 0)." },
+        "totalSupportReceivedPesewas": { "type": "integer", "description": "Cumulative financial support received in pesewas (>= 0)." },
+        "notes": { "type": "string", "description": "Admin notes (0..300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["fullName", "phone", "memberCode", "roleTitle", "status", "savingsBalancePesewas", "totalDepositedPesewas", "totalSupportContributedPesewas", "totalSupportReceivedPesewas", "notes", "createdAt", "updatedAt"]
+    },
+    "WeeklyDueRecord": {
+      "title": "WeeklyDueRecord",
+      "description": "Weekly Sunday savings dues payment record for a member.",
+      "type": "object",
+      "properties": {
+        "sundayDate": { "type": "string", "description": "Date string YYYY-MM-DD." },
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM." },
+        "memberId": { "type": "string", "description": "Member document ID." },
+        "memberName": { "type": "string", "description": "Denormalized member name." },
+        "amountPesewas": { "type": "integer", "description": "Weekly dues amount in pesewas (>= 0)." },
+        "status": { "type": "string", "enum": ["PAID", "PENDING", "EXEMPT"] },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "MOMO", "BANK", "NONE"] },
+        "notes": { "type": "string", "description": "Optional note (0..200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["sundayDate", "monthKey", "memberId", "memberName", "amountPesewas", "status", "paymentMethod", "notes", "createdAt", "updatedAt"]
+    },
+    "MonthlySupportCycle": {
+      "title": "MonthlySupportCycle",
+      "description": "Monthly member support summary tracking GH₵100 savings deduction + GH₵50 pocket (or savings if absent) pool.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM." },
+        "savingsDeductionPesewas": { "type": "integer", "description": "Standard savings deduction per member in pesewas." },
+        "pocketContributionPesewas": { "type": "integer", "description": "Standard personal pocket contribution per member in pesewas." },
+        "totalCollectedPesewas": { "type": "integer", "description": "Total monthly support collected in pesewas." },
+        "totalDisbursedPesewas": { "type": "integer", "description": "Total monthly support disbursed to recipients in pesewas." },
+        "participatingCount": { "type": "integer", "description": "Number of members processed in this cycle." },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "notes": { "type": "string", "description": "Cycle notes (0..300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["monthKey", "savingsDeductionPesewas", "pocketContributionPesewas", "totalCollectedPesewas", "totalDisbursedPesewas", "participatingCount", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "SupportContribution": {
+      "title": "SupportContribution",
+      "description": "Per-member monthly support contribution entry detailing savings deduction, pocket contribution, or absent deduction.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM." },
+        "memberId": { "type": "string", "description": "Member document ID." },
+        "memberName": { "type": "string", "description": "Denormalized member name." },
+        "savingsDeductionPesewas": { "type": "integer", "description": "Base monthly deduction from savings in pesewas (GH₵100)." },
+        "extraPocketPesewas": { "type": "integer", "description": "Personal pocket contribution when present (GH₵50)." },
+        "absentSavingsDeductionPesewas": { "type": "integer", "description": "Extra savings deduction when absent (GH₵50)." },
+        "totalContributionPesewas": { "type": "integer", "description": "Total contributed by member to the support pool." },
+        "absent": { "type": "boolean", "description": "True if member was absent so extra GH₵50 was deducted from savings." },
+        "deductionApplied": { "type": "boolean", "description": "True once deduction has been posted to member savings balance." },
+        "notes": { "type": "string", "description": "Notes (0..200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["monthKey", "memberId", "memberName", "savingsDeductionPesewas", "extraPocketPesewas", "absentSavingsDeductionPesewas", "totalContributionPesewas", "absent", "deductionApplied", "notes", "createdAt", "updatedAt"]
+    },
+    "SupportPayout": {
+      "title": "SupportPayout",
+      "description": "Recorded monthly financial support disbursement to one or two beneficiary members.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM." },
+        "memberId": { "type": "string", "description": "Recipient member document ID." },
+        "memberName": { "type": "string", "description": "Recipient member name." },
+        "amountPesewas": { "type": "integer", "description": "Support payout amount in pesewas (> 0)." },
+        "payoutDate": { "type": "string", "description": "Payout date YYYY-MM-DD." },
+        "reason": { "type": "string", "description": "Support reason (1..200 chars)." },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "MOMO", "BANK"] },
+        "notes": { "type": "string", "description": "Additional notes (0..300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["monthKey", "memberId", "memberName", "amountPesewas", "payoutDate", "reason", "paymentMethod", "notes", "createdAt", "updatedAt"]
+    },
+    "SundayMeeting": {
+      "title": "SundayMeeting",
+      "description": "Weekly Sunday group meeting record with agenda, minutes, and attendance summary.",
+      "type": "object",
+      "properties": {
+        "meetingDate": { "type": "string", "description": "Sunday meeting date YYYY-MM-DD." },
+        "title": { "type": "string", "description": "Meeting title (2..120 chars)." },
+        "location": { "type": "string", "description": "Venue / location (0..120 chars)." },
+        "agenda": { "type": "string", "description": "Meeting agenda (0..1000 chars)." },
+        "minutesSummary": { "type": "string", "description": "Minutes / key decisions (0..2000 chars)." },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "CANCELLED"] },
+        "presentCount": { "type": "integer", "description": "Members marked present (>= 0)." },
+        "absentCount": { "type": "integer", "description": "Members marked absent (>= 0)." },
+        "excusedCount": { "type": "integer", "description": "Members marked excused (>= 0)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["meetingDate", "title", "location", "agenda", "minutesSummary", "status", "presentCount", "absentCount", "excusedCount", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Per-member attendance record for a weekly Sunday meeting.",
+      "type": "object",
+      "properties": {
+        "meetingId": { "type": "string", "description": "Sunday meeting document ID." },
+        "meetingDate": { "type": "string", "description": "Meeting date YYYY-MM-DD." },
+        "memberId": { "type": "string", "description": "Member document ID." },
+        "memberName": { "type": "string", "description": "Denormalized member name." },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "EXCUSED"] },
+        "notes": { "type": "string", "description": "Optional note (0..200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["meetingId", "meetingDate", "memberId", "memberName", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Group announcement created and shared by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Announcement headline (2..120 chars)." },
+        "body": { "type": "string", "description": "Full announcement message (2..2000 chars)." },
+        "category": { "type": "string", "enum": ["GENERAL", "DUES", "SUPPORT", "MEETING", "URGENT"] },
+        "pinned": { "type": "boolean", "description": "Whether announcement is pinned to top." },
+        "authorName": { "type": "string", "description": "Display name of posting admin (1..100 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "body", "category", "pinned", "authorName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/GroupSettings" },
+      "description": "Group settings document (settingId = group)."
+    },
+    "/users/{userId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Registered group members and savings balances."
+    },
+    "/users/{userId}/weekly_dues/{dueId}": {
+      "schema": { "$ref": "#/entities/WeeklyDueRecord" },
+      "description": "Weekly Sunday dues payment ledger entries."
+    },
+    "/users/{userId}/support_cycles/{monthKey}": {
+      "schema": { "$ref": "#/entities/MonthlySupportCycle" },
+      "description": "Monthly member support pool summaries."
+    },
+    "/users/{userId}/support_contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/SupportContribution" },
+      "description": "Per-member monthly support contributions."
+    },
+    "/users/{userId}/support_payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/SupportPayout" },
+      "description": "Monthly support payout records for beneficiaries."
+    },
+    "/users/{userId}/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/SundayMeeting" },
+      "description": "Weekly Sunday meetings and minutes records."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Per-member attendance entries for Sunday meetings."
+    },
+    "/users/{userId}/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Group announcements and updates."
+    }
+  }
+}

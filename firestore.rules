@@ -1,0 +1,315 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMonthKey(m) {
+      return m is string && m.size() == 7 && m.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidGroupSettings(data) {
+      return data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 80 &&
+             data.defaultWeeklyDuePesewas is int && data.defaultWeeklyDuePesewas >= 0 && data.defaultWeeklyDuePesewas <= 100000000 &&
+             data.monthlySavingsDeductionPesewas is int && data.monthlySavingsDeductionPesewas >= 0 && data.monthlySavingsDeductionPesewas <= 100000000 &&
+             data.monthlyPocketContributionPesewas is int && data.monthlyPocketContributionPesewas >= 0 && data.monthlyPocketContributionPesewas <= 100000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMember(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.memberCode is string && data.memberCode.size() >= 1 && data.memberCode.size() <= 20 &&
+             data.roleTitle in ['MEMBER', 'CHAIRPERSON', 'SECRETARY', 'TREASURER', 'ORGANIZER'] &&
+             data.status in ['ACTIVE', 'INACTIVE'] &&
+             data.savingsBalancePesewas is int && data.savingsBalancePesewas >= 0 && data.savingsBalancePesewas <= 10000000000 &&
+             data.totalDepositedPesewas is int && data.totalDepositedPesewas >= 0 && data.totalDepositedPesewas <= 10000000000 &&
+             data.totalSupportContributedPesewas is int && data.totalSupportContributedPesewas >= 0 && data.totalSupportContributedPesewas <= 10000000000 &&
+             data.totalSupportReceivedPesewas is int && data.totalSupportReceivedPesewas >= 0 && data.totalSupportReceivedPesewas <= 10000000000 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWeeklyDue(data) {
+      return isValidDateString(data.sundayDate) &&
+             isValidMonthKey(data.monthKey) &&
+             isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.amountPesewas is int && data.amountPesewas >= 0 && data.amountPesewas <= 100000000 &&
+             data.status in ['PAID', 'PENDING', 'EXEMPT'] &&
+             data.paymentMethod in ['CASH', 'MOMO', 'BANK', 'NONE'] &&
+             data.notes is string && data.notes.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportCycle(data) {
+      return isValidMonthKey(data.monthKey) &&
+             data.savingsDeductionPesewas is int && data.savingsDeductionPesewas >= 0 && data.savingsDeductionPesewas <= 10000000 &&
+             data.pocketContributionPesewas is int && data.pocketContributionPesewas >= 0 && data.pocketContributionPesewas <= 10000000 &&
+             data.totalCollectedPesewas is int && data.totalCollectedPesewas >= 0 && data.totalCollectedPesewas <= 10000000000 &&
+             data.totalDisbursedPesewas is int && data.totalDisbursedPesewas >= 0 && data.totalDisbursedPesewas <= 10000000000 &&
+             data.participatingCount is int && data.participatingCount >= 0 && data.participatingCount <= 10000 &&
+             data.status in ['OPEN', 'CLOSED'] &&
+             data.notes is string && data.notes.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportContribution(data) {
+      return isValidMonthKey(data.monthKey) &&
+             isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.savingsDeductionPesewas is int && data.savingsDeductionPesewas >= 0 && data.savingsDeductionPesewas <= 10000000 &&
+             data.extraPocketPesewas is int && data.extraPocketPesewas >= 0 && data.extraPocketPesewas <= 10000000 &&
+             data.absentSavingsDeductionPesewas is int && data.absentSavingsDeductionPesewas >= 0 && data.absentSavingsDeductionPesewas <= 10000000 &&
+             data.totalContributionPesewas is int && data.totalContributionPesewas >= 0 && data.totalContributionPesewas <= 20000000 &&
+             data.totalContributionPesewas == (data.savingsDeductionPesewas + data.extraPocketPesewas + data.absentSavingsDeductionPesewas) &&
+             data.absent is bool &&
+             data.deductionApplied is bool &&
+             data.notes is string && data.notes.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportPayout(data) {
+      return isValidMonthKey(data.monthKey) &&
+             isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.amountPesewas is int && data.amountPesewas > 0 && data.amountPesewas <= 1000000000 &&
+             isValidDateString(data.payoutDate) &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200 &&
+             data.paymentMethod in ['CASH', 'MOMO', 'BANK'] &&
+             data.notes is string && data.notes.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSundayMeeting(data) {
+      return isValidDateString(data.meetingDate) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.location is string && data.location.size() <= 120 &&
+             data.agenda is string && data.agenda.size() <= 1000 &&
+             data.minutesSummary is string && data.minutesSummary.size() <= 2000 &&
+             data.status in ['SCHEDULED', 'COMPLETED', 'CANCELLED'] &&
+             data.presentCount is int && data.presentCount >= 0 && data.presentCount <= 10000 &&
+             data.absentCount is int && data.absentCount >= 0 && data.absentCount <= 10000 &&
+             data.excusedCount is int && data.excusedCount >= 0 && data.excusedCount <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendanceRecord(data) {
+      return isValidId(data.meetingId) &&
+             isValidDateString(data.meetingDate) &&
+             isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.status in ['PRESENT', 'ABSENT', 'EXCUSED'] &&
+             data.notes is string && data.notes.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 2000 &&
+             data.category in ['GENERAL', 'DUES', 'SUPPORT', 'MEETING', 'URGENT'] &&
+             data.pinned is bool &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Subcollections ---
+
+    match /users/{userId} {
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll(['groupName', 'defaultWeeklyDuePesewas', 'monthlySavingsDeductionPesewas', 'monthlyPocketContributionPesewas', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['groupName', 'defaultWeeklyDuePesewas', 'monthlySavingsDeductionPesewas', 'monthlyPocketContributionPesewas', 'createdAt', 'updatedAt']) &&
+                         isValidGroupSettings(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidGroupSettings(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['groupName', 'defaultWeeklyDuePesewas', 'monthlySavingsDeductionPesewas', 'monthlyPocketContributionPesewas', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      match /members/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         incoming().keys().hasAll(['fullName', 'phone', 'memberCode', 'roleTitle', 'status', 'savingsBalancePesewas', 'totalDepositedPesewas', 'totalSupportContributedPesewas', 'totalSupportReceivedPesewas', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['fullName', 'phone', 'memberCode', 'roleTitle', 'status', 'savingsBalancePesewas', 'totalDepositedPesewas', 'totalSupportContributedPesewas', 'totalSupportReceivedPesewas', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidMember(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         isValidMember(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'memberCode', 'roleTitle', 'status', 'savingsBalancePesewas', 'totalDepositedPesewas', 'totalSupportContributedPesewas', 'totalSupportReceivedPesewas', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      match /weekly_dues/{dueId} {
+        allow get: if isOwner(userId) && isValidId(dueId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(dueId) &&
+                         incoming().keys().hasAll(['sundayDate', 'monthKey', 'memberId', 'memberName', 'amountPesewas', 'status', 'paymentMethod', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['sundayDate', 'monthKey', 'memberId', 'memberName', 'amountPesewas', 'status', 'paymentMethod', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidWeeklyDue(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(dueId) &&
+                         isValidWeeklyDue(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['sundayDate', 'monthKey', 'memberName', 'amountPesewas', 'status', 'paymentMethod', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(dueId);
+      }
+
+      match /support_cycles/{monthKey} {
+        allow get: if isOwner(userId) && isValidMonthKey(monthKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidMonthKey(monthKey) &&
+                         incoming().monthKey == monthKey &&
+                         incoming().keys().hasAll(['monthKey', 'savingsDeductionPesewas', 'pocketContributionPesewas', 'totalCollectedPesewas', 'totalDisbursedPesewas', 'participatingCount', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['monthKey', 'savingsDeductionPesewas', 'pocketContributionPesewas', 'totalCollectedPesewas', 'totalDisbursedPesewas', 'participatingCount', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSupportCycle(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidMonthKey(monthKey) &&
+                         isValidSupportCycle(incoming()) &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['savingsDeductionPesewas', 'pocketContributionPesewas', 'totalCollectedPesewas', 'totalDisbursedPesewas', 'participatingCount', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidMonthKey(monthKey);
+      }
+
+      match /support_contributions/{contributionId} {
+        allow get: if isOwner(userId) && isValidId(contributionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(contributionId) &&
+                         incoming().keys().hasAll(['monthKey', 'memberId', 'memberName', 'savingsDeductionPesewas', 'extraPocketPesewas', 'absentSavingsDeductionPesewas', 'totalContributionPesewas', 'absent', 'deductionApplied', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['monthKey', 'memberId', 'memberName', 'savingsDeductionPesewas', 'extraPocketPesewas', 'absentSavingsDeductionPesewas', 'totalContributionPesewas', 'absent', 'deductionApplied', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSupportContribution(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(contributionId) &&
+                         isValidSupportContribution(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'savingsDeductionPesewas', 'extraPocketPesewas', 'absentSavingsDeductionPesewas', 'totalContributionPesewas', 'absent', 'deductionApplied', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(contributionId);
+      }
+
+      match /support_payouts/{payoutId} {
+        allow get: if isOwner(userId) && isValidId(payoutId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(payoutId) &&
+                         incoming().keys().hasAll(['monthKey', 'memberId', 'memberName', 'amountPesewas', 'payoutDate', 'reason', 'paymentMethod', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['monthKey', 'memberId', 'memberName', 'amountPesewas', 'payoutDate', 'reason', 'paymentMethod', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSupportPayout(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(payoutId) &&
+                         isValidSupportPayout(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'amountPesewas', 'payoutDate', 'reason', 'paymentMethod', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(payoutId);
+      }
+
+      match /meetings/{meetingId} {
+        allow get: if isOwner(userId) && isValidId(meetingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(meetingId) &&
+                         incoming().keys().hasAll(['meetingDate', 'title', 'location', 'agenda', 'minutesSummary', 'status', 'presentCount', 'absentCount', 'excusedCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['meetingDate', 'title', 'location', 'agenda', 'minutesSummary', 'status', 'presentCount', 'absentCount', 'excusedCount', 'createdAt', 'updatedAt']) &&
+                         isValidSundayMeeting(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(meetingId) &&
+                         isValidSundayMeeting(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['meetingDate', 'title', 'location', 'agenda', 'minutesSummary', 'status', 'presentCount', 'absentCount', 'excusedCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(meetingId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(attendanceId) &&
+                         incoming().keys().hasAll(['meetingId', 'meetingDate', 'memberId', 'memberName', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['meetingId', 'meetingDate', 'memberId', 'memberName', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidAttendanceRecord(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(attendanceId) &&
+                         isValidAttendanceRecord(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().meetingId == existing().meetingId &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['meetingDate', 'memberName', 'status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /announcements/{announcementId} {
+        allow get: if isOwner(userId) && isValidId(announcementId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(announcementId) &&
+                         incoming().keys().hasAll(['title', 'body', 'category', 'pinned', 'authorName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'body', 'category', 'pinned', 'authorName', 'createdAt', 'updatedAt']) &&
+                         isValidAnnouncement(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(announcementId) &&
+                         isValidAnnouncement(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'authorName', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(announcementId);
+      }
+    }
+  }
+}
